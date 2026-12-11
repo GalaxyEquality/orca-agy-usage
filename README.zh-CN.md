@@ -62,12 +62,14 @@ id 来自 `brain/<id>/` 目录和 `conversations/<id>.db`。
 每一行都带固定前缀，方便以后认出来：
 
 ```text
-orca-agy:<槽路径、conversation id 和步骤号的 sha256 hex>:<步骤号>
+orca-agy:<conversation id 和步骤号的 sha256 hex>:<步骤号>
 ```
 
-整段匹配 `^orca-agy:[0-9a-f]{64}:[0-9]+$`。槽路径用真实路径，所以不区分大小写的盘上 `Orca` 和 `orca` 不会变成两个 id。同一个 id 再 POST 得到 `skipped`，不会再写一行。
+整段匹配 `^orca-agy:[0-9a-f]{64}:[0-9]+$`。去重键是 conversation id 加步骤号。`Orca` 和 `orca`，以及 `agy-sessions/<32 hex>` 和 `<geminiDir>/sessions/<32 hex>`，是同一次聊天的两个目录，共用一个 id。同一个 id 再 POST 得到 `skipped`。这次改动之前的行把目录路径也算进了哈希，所以是另一批 id；在 Magpie 自己从文件计之前，用 `--purge` 删掉所有 `orca-agy:` 行。
 
 `agent` 是 `agy`。`provider` 是 `session-unknown`，和 Magpie 给会话文件行用的 `UnknownProvider`（`internal/usage/ledger.go`）相同，不是某个厂商账号。`status` 是 `200`：`gateway-sessions.md` 把 `status` 写成可选，但 `internal/gateway/usage_ingest.go` 的 `parseReported` 要求 100 到 599 的 HTTP 状态。插件以代码为准。
+
+用量请求表的「请求模型」和「实际模型」分别是 `req` 和 `served`，不会从 `model` 抄过去。agy 只在会话库里留下一个模型名，所以这两列都填这个 id。
 
 插件宿主的 `magpie.usage()` 记的是插件自己打给厂商的请求，不能当成 agy 会话，所以这里不用它。
 

@@ -62,12 +62,14 @@ Ids are the `brain/<id>/` directory and `conversations/<id>.db`.
 Each row uses a fixed prefix so it can be recognized later:
 
 ```text
-orca-agy:<sha256 hex of slot path, conversation id, and step>:<step>
+orca-agy:<sha256 hex of conversation id and step>:<step>
 ```
 
-The whole value matches `^orca-agy:[0-9a-f]{64}:[0-9]+$`. The slot path is the real path, so `Orca` and `orca` on a case-insensitive volume do not get two ids. A second POST of the same id is `skipped` and does not write another line.
+The whole value matches `^orca-agy:[0-9a-f]{64}:[0-9]+$`. The dedup key is the conversation id plus the step index. `Orca` and `orca`, and `agy-sessions/<32 hex>` together with `<geminiDir>/sessions/<32 hex>`, are two directories for one chat, so they share one id. A second POST of that id is `skipped`. Rows written before this change hashed the directory path as well, so they are different ids; `--purge` removes every `orca-agy:` row before Magpie counts the files itself.
 
 `agent` is `agy`. `provider` is `session-unknown`, the same id Magpie stores for session-file rows (`UnknownProvider` in `internal/usage/ledger.go`). It is not a vendor account. `status` is `200`: `gateway-sessions.md` lists `status` as optional, but `parseReported` in `internal/gateway/usage_ingest.go` requires an HTTP status from 100 to 599. The plugin follows the code.
+
+The Requests table's Requested and Served columns (`请求模型` and `实际模型`) are `req` and `served`. They are not filled from `model`. agy only records one model id, in the conversation database, so both are that id.
 
 The plugin host's `magpie.usage()` records a plugin's own call to its vendor. It does not attribute an agy session, so this package does not use it.
 

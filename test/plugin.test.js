@@ -114,6 +114,37 @@ test("separate Orca and orca directories are both kept", () => {
   assert.equal(slots.length, 2);
 });
 
+test("one conversation step is reported once across two slot paths", async () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "orca-agy-"));
+  const env = envFor(home);
+  const body = stepLine(4);
+  slotAt(path.join(env.XDG_CONFIG_HOME, "Orca", "agy-sessions"), HASH, "same-chat", body);
+  fs.writeFileSync(path.join(env.XDG_CONFIG_HOME, "Orca", "agy-sessions", HASH, "conversations", "same-chat.db"), "");
+  const cross = path.join(home, ".gemini", "sessions");
+  slotAt(cross, HASH_C, "same-chat", body);
+  fs.writeFileSync(path.join(cross, HASH_C, "conversations", "same-chat.db"), "");
+  const posted = [];
+  await scanOnce({
+    env,
+    platform: "linux",
+    cmdlines: [],
+    detectFix: () => ({ covered: false, missing: false, bin: "magpie" }),
+    readModels: modelsOf(new Map([[4, "gemini-4-neon"]])),
+    post: async (batch) => {
+      posted.push(batch);
+      return { records: batch.map((row) => ({ rid: row.rid, status: "accepted" })) };
+    },
+  });
+  assert.equal(posted.length, 1);
+  assert.equal(posted[0].length, 1);
+  assert.equal(posted[0][0].rid, makeRid("same-chat", 4));
+  assert.equal(posted[0][0].model, "gemini-4-neon");
+  assert.equal(posted[0][0].req, "gemini-4-neon");
+  assert.equal(posted[0][0].served, "gemini-4-neon");
+  assert.equal(makeRid("same-chat", 4), makeRid("same-chat", 4));
+  assert.notEqual(makeRid("same-chat", 4), makeRid("other-chat", 4));
+});
+
 test("reports history in new slots and skips ids Magpie already reads", async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "orca-agy-"));
   const env = envFor(home);
@@ -184,6 +215,8 @@ test("reports history in new slots and skips ids Magpie already reads", async ()
   assert.equal(row.agent, "agy");
   assert.equal(row.provider, "session-unknown");
   assert.equal(row.model, "gemini-4-argon");
+  assert.equal(row.req, "gemini-4-argon");
+  assert.equal(row.served, "gemini-4-argon");
   assert.equal(row.status, 200);
   assert.equal(row.session, "fresh");
   assert.equal(row.in, 702);
@@ -253,7 +286,7 @@ test("official fix stops POST and does not touch usage.jsonl", async () => {
 test("purge deletes only this plugin's reported rows, then blocks POST", () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "orca-agy-"));
   const env = envFor(home);
-  const ours = makeRid("/slot", "fresh", 1);
+  const ours = makeRid("fresh", 1);
   const foreign = JSON.stringify({
     t: "2026-10-14T06:12:41Z",
     agent: "agy",
@@ -306,7 +339,7 @@ test("purge deletes only this plugin's reported rows, then blocks POST", () => {
 });
 
 test("filter keeps a trailing incomplete line and drops a finished one of ours", () => {
-  const ours = makeRid("/slot", "c", 3);
+  const ours = makeRid("c", 3);
   const line = JSON.stringify({ source: "reported", rid: ours });
   const kept = filterUsageLog(Buffer.from(`keep\n${line}`));
   assert.equal(kept.removed, 1);
