@@ -1,0 +1,24 @@
+{
+  "name": "orca-agy-usage",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Report Orca-launched agy usage into Magpie until Magpie reads agy-sessions itself.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GalaxyEquality/orca-agy-usage.git"
+  },
+  "main": "./index.js",
+  "bin": {
+    "orca-agy-usage": "./index.js"
+  },
+  "scripts": {
+    "start": "node --experimental-sqlite ./index.js",
+    "once": "node --experimental-sqlite ./index.js --once",
+    "purge": "node --experimental-sqlite ./index.js --purge",
+    "test": "node --experimental-sqlite --test"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
