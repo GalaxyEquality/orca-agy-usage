@@ -16,6 +16,7 @@ cd orca-agy-usage
 node --experimental-sqlite index.js          # 常驻：先补缺口，再盯新步骤
 node --experimental-sqlite index.js --once   # 只扫一轮
 bun index.js
+magpie plugin add github:GalaxyEquality/orca-agy-usage
 magpie plugin add /插件目录的绝对路径
 ```
 

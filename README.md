@@ -16,6 +16,7 @@ cd orca-agy-usage
 node --experimental-sqlite index.js          # keep running: backfill, then watch
 node --experimental-sqlite index.js --once   # one scan, then exit
 bun index.js
+magpie plugin add github:GalaxyEquality/orca-agy-usage
 magpie plugin add /absolute/path/to/orca-agy-usage
 ```
 

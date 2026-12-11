@@ -1,9 +1,10 @@
 {
   "name": "orca-agy-usage",
   "version": "0.1.0",
-  "private": true,
   "type": "module",
   "description": "Report Orca-launched agy usage into Magpie until Magpie reads agy-sessions itself.",
+  "license": "MIT",
+  "keywords": ["opencode", "opencode-plugin", "magpie"],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GalaxyEquality/orca-agy-usage.git"
@@ -11,6 +12,13 @@
   "main": "./index.js",
   "bin": {
     "orca-agy-usage": "./index.js"
+  },
+  "magpie": {
+    "name": "Orca agy usage",
+    "summary": {
+      "en": "Report Orca-launched agy usage into Magpie until Magpie reads agy-sessions.",
+      "zh": "把 Orca 调度的 agy 用量补进 Magpie，直到 Magpie 自己读取 agy-sessions。"
+    }
   },
   "scripts": {
     "start": "node --experimental-sqlite ./index.js",
