@@ -15,6 +15,7 @@
   },
   "magpie": {
     "name": "Orca agy usage",
+    "icon": "https://raw.githubusercontent.com/GalaxyEquality/orca-agy-usage/main/icon.webp",
     "summary": {
       "en": "Report Orca-launched agy usage into Magpie until Magpie reads agy-sessions.",
       "zh": "把 Orca 调度的 agy 用量补进 Magpie，直到 Magpie 自己读取 agy-sessions。"
