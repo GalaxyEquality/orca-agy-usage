@@ -2,10 +2,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { detectOfficialFix } from "./lib/fix.js";
 import { stopFilePath } from "./lib/magpie-home.js";
 import { purgeReported } from "./lib/purge.js";
-import { startWatcher } from "./lib/scan.js";
+import { RETIRED_MESSAGE } from "./lib/retire.js";
 
 function logger(env) {
   const file = env.ORCA_AGY_USAGE_LOG_FILE || path.join(path.dirname(stopFilePath(env)), "orca-agy-usage.log");
@@ -34,10 +33,7 @@ function wrapLog(env, appLog) {
 // Magpie loads this once. Only this function is exported, so the host does not
 // treat helpers as extra plugins.
 export default async function orcaAgyUsage(input) {
-  startWatcher({
-    log: wrapLog(process.env, input?.client?.app?.log),
-    detectFix: () => detectOfficialFix(process.env),
-  });
+  wrapLog(process.env, input?.client?.app?.log)("error", RETIRED_MESSAGE);
   return {};
 }
 
@@ -68,16 +64,7 @@ if (entry === import.meta.url) {
       process.exit(1);
     }
   } else {
-    startWatcher({
-      log,
-      once,
-      exitOnStop: true,
-      detectFix: () => detectOfficialFix(env),
-    }).then(() => {
-      if (once) process.exit(0);
-    }).catch((err) => {
-      log("error", err?.message || String(err));
-      process.exit(1);
-    });
+    log("error", RETIRED_MESSAGE);
+    process.exit(0);
   }
 }

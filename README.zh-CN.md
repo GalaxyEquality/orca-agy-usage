@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-Magpie 仍从旧目录读 Antigravity CLI（`agy`）会话。Orca 现在把每次 agy 聊天放到自己的 userData 槽里，这些调用进不了用量合计。本插件解析这些 transcript，`POST` 到 `/v1/magpie/usage/requests`。
+**已停用。** Magpie 自 **v0.1.6258**（2026-12-12，提交 `aa38dade`）起官方读取 Orca 的 `agy-sessions`。2026-12-17 再核对：Magpie v0.1.6649 仍有这段读取，Orca v1.4.312 没有改槽路径。本插件不再上报用量。默认运行和 `--once` 都不会 POST。只有你亲自执行 `--purge` 时才会改 `usage.jsonl`。
 
-只补 **agy**。Orca 拉起的 Codex 和 Claude Code 已经从这两个 CLI 自己的会话目录进入 Magpie。这里没有会话页，也不会把文件复制或硬链接进 `~/.gemini`。
+已经上报过的行还留在日志里。Magpie 不会把它们和现在从同一批 transcript 读出的文件行合并，所以在你退出 Magpie 并运行 `--purge` 之前，合计可能各计一次。
 
 ## 安装和运行
 
@@ -13,14 +13,15 @@ Magpie 仍从旧目录读 Antigravity CLI（`agy`）会话。Orca 现在把每�
 ```bash
 git clone https://github.com/GalaxyEquality/orca-agy-usage.git
 cd orca-agy-usage
-node --experimental-sqlite index.js          # 常驻：先补缺口，再盯新步骤
-node --experimental-sqlite index.js --once   # 只扫一轮
+node --experimental-sqlite index.js          # 不再上报，然后退出
+node --experimental-sqlite index.js --once   # 同样不扫描、不 POST
+node --experimental-sqlite index.js --purge  # 先退出 Magpie；删除本插件的 reported 行
 bun index.js
 magpie plugin add github:GalaxyEquality/orca-agy-usage
 magpie plugin add /插件目录的绝对路径
 ```
 
-作为插件时，Magpie 加载这个包就会开始轮询，定时器留在宿主进程里。日志写到 stderr，以及 `~/.config/orca-agy-usage/orca-agy-usage.log`（设置了 `$XDG_CONFIG_HOME` 时在其下的 `orca-agy-usage/`）。不要写 stdout，宿主用 stdout 做协议。
+作为插件加载时不会起轮询，也不会 POST。停用原因写到 stderr，以及 `~/.config/orca-agy-usage/orca-agy-usage.log`（设置了 `$XDG_CONFIG_HOME` 时在其下的 `orca-agy-usage/`）。不要写 stdout，宿主用 stdout 做协议。
 
 网关地址默认 `http://127.0.0.1:3425`，或 `~/.config/magpie/settings.json`（`$XDG_CONFIG_HOME/magpie/settings.json`）里的端口。`MAGPIE_ADDR` 优先。主机是 `0.0.0.0` 时改打 `127.0.0.1`。整段基址用 `ORCA_AGY_USAGE_URL`。
 
@@ -73,16 +74,14 @@ orca-agy:<conversation id 和步骤号的 sha256 hex>:<步骤号>
 
 插件宿主的 `magpie.usage()` 记的是插件自己打给厂商的请求，不能当成 agy 会话，所以这里不用它。
 
-## 官方修复之后
+## 官方已经支持
 
-跟踪项是 [yetone/magpie#9420](https://github.com/yetone/magpie/issues/9420)。当前 agy 读取器并不包含 `agy-sessions`（这个字符串只出现在 Magpie 的测试里）。安装好的 `magpie` 二进制里一旦出现 `agy-sessions`，插件就认为内置读取路径已经覆盖新目录，**停止 POST**，并在日志里写明原因。
+Magpie **>= v0.1.6258**（2026-12-12，提交 `aa38dade`）会读 `agy-sessions`。2026-12-17 的 v0.1.6649 仍有这段读取。Orca v1.4.312 没有改槽路径。因此本插件不再上报，也不会自己改 `usage.jsonl`。
 
-这一步**不会**改 `usage.jsonl`。已经写入的 reported 行还在。Magpie 不会把它们和以后从同一批 transcript 读出的文件行合并，所以不先删掉就会各计一次。
-
-等你正在跑的 Magpie 真的带上这个读取器之后：
+旧的 reported 行在删掉之前可能和文件扫描各计一次：
 
 1. 退出 Magpie，避免它还在往日志里追加。
-2. 删掉本插件的行。这条命令同时停止以后再 POST：
+2. 删掉本插件的行：
 
 ```bash
 node --experimental-sqlite index.js --purge
@@ -92,7 +91,7 @@ node --experimental-sqlite index.js --purge
 
 `--purge` 重写 `usage.jsonl` 时，只删除能解析成 JSON 对象、且 `source` 为 `"reported"`、**并且** `rid` 匹配上面那个正则的行。其余行按原始字节照抄，包括文件扫描行、别人的 reported 行，以及末尾还没写完、又不是我们这一行的半截内容。命令执行过程中文件大小变了就中止，不覆盖原文件。默认路径是 `~/.config/magpie/usage.jsonl` 或 `$XDG_CONFIG_HOME/magpie/usage.jsonl`。便携版 Magpie 放在可执行文件旁边的 `data`（或 `.portable` 标记旁边）。文件在别处时设置 `ORCA_AGY_USAGE_LOG`。`magpie` 不在 `PATH` 上时设置 `MAGPIE_BIN`。
 
-命令接着写下 `~/.config/orca-agy-usage/stopped`。这个文件还在，插件就不再 POST。官方读取器打开之后留着它。删掉标记只会在 Magpie 还没读新目录、你还想继续用本插件时才有意义；否则同一步骤会再报一次，和文件扫描重叠。
+命令接着写下 `~/.config/orca-agy-usage/stopped`。没有这个文件也不会再上报。Magpie 还在运行时不要手改用量日志。
 
 ## 环境变量
 

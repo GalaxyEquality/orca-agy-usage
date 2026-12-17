@@ -384,6 +384,29 @@ test("conversation db model follows Magpie's gen_metadata field", async () => {
   assert.equal(models.get(1), "gemini-4-argon");
 });
 
+test("default run and --once do not report", () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "orca-agy-"));
+  const env = {
+    ...process.env,
+    HOME: home,
+    XDG_CONFIG_HOME: path.join(home, "xdg"),
+    PATH: "",
+  };
+  const script = path.resolve(import.meta.dirname, "../index.js");
+  for (const args of [[], ["--once"]]) {
+    const result = execFileSync(process.execPath, ["--experimental-sqlite", script, ...args], {
+      env,
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(result, "");
+  }
+  const log = fs.readFileSync(path.join(env.XDG_CONFIG_HOME, "orca-agy-usage", "orca-agy-usage.log"), "utf8");
+  assert.match(log, /不再上报/);
+  assert.match(log, /v0\.1\.6258/);
+  assert.doesNotMatch(log, /上报 \d+ 条/);
+});
+
 test("package entry loads without starting a scan", async () => {
   const plugin = (await import("../index.js")).default;
   assert.equal(typeof plugin, "function");
